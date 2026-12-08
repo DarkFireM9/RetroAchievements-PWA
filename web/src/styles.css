@@ -133,33 +133,37 @@ a {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: calc(env(safe-area-inset-top) + clamp(32px, 9vh, 96px)) 0 env(safe-area-inset-bottom);
+  padding: calc(env(safe-area-inset-top) + clamp(16px, 5vh, 48px)) 0 env(safe-area-inset-bottom);
 }
 .login-hero {
   width: calc(100% - 2 * var(--pad) - 32px);
   max-width: calc(var(--max-w) - 64px);
   background: var(--navy);
   border-radius: 24px 24px 0 0;
-  padding: clamp(36px, 9vw, 56px) 20px clamp(64px, 14vw, 88px);
+  padding: clamp(18px, 5vw, 28px) 14px clamp(44px, 11vw, 56px);
   text-align: center;
   margin-bottom: -28px;
+  container-type: inline-size;
 }
 .login-brand {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.3em;
-  font-size: clamp(2.8rem, 14vw, 4.5rem);
+  /* "RetroAchievements Mobile" en una línea: escala con el ancho del cuadro. */
+  font-size: min(2.6rem, 9.4cqi);
+  white-space: nowrap;
   color: #fff;
 }
 .login-brand svg {
+  flex: none;
   width: 0.8em;
   height: 0.8em;
   color: var(--amber);
 }
 .login-tagline {
-  margin: 10px 0 0;
-  font-size: clamp(0.95rem, 3.8vw, 1.1rem);
+  margin: 6px 0 0;
+  font-size: clamp(0.85rem, 3.5vw, 1rem);
   color: #eee;
 }
 .login-panel {

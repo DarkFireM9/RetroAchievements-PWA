@@ -1,4 +1,4 @@
-# RetroAchievements RWA
+# RetroAchievements Mobile
 
 PWA mobile-first para ver tu perfil, juegos y logros de RetroAchievements.
 
@@ -36,7 +36,9 @@ npm run icons        # regenera los PNG de la PWA (web/scripts/gen-icons.mjs)
   cerrar sesión en una pestaña la cierra en las demás.
 - Paleta: azul `#2c97fa` + ámbar `#cc9900` (los de RetroAchievements). Fuente de títulos:
   Bebas Neue (OFL, empaquetada; sin Google Fonts).
-- Nombre provisional "RA Mobile": `web/src/config.ts`, `web/index.html` y `web/public/manifest.webmanifest`.
+- Nombre: "RetroAchievements Mobile" (`web/src/config.ts`, `<title>` en `web/index.html` y `name` del manifest).
+  Bajo el ícono instalado se usa el nombre corto "RA Mobile" (`short_name` y `apple-mobile-web-app-title`),
+  porque Android e iOS recortan los nombres largos.
 - PWA: `manifest.webmanifest` + `sw.js` propio (sin plugins). El SW solo se registra en el build
   de producción; nunca cachea `/api/*`.
 
