@@ -139,32 +139,39 @@ a {
   width: calc(100% - 2 * var(--pad) - 32px);
   max-width: calc(var(--max-w) - 64px);
   background: var(--navy);
-  border-radius: 24px 24px 0 0;
-  padding: clamp(18px, 5vw, 28px) 14px clamp(44px, 11vw, 56px);
+  border-radius: 20px 20px 0 0;
+  /* Abajo: 28px quedan tapados por el panel (margin-bottom negativo) + ~10px de aire. */
+  padding: 12px 14px 38px;
   text-align: center;
   margin-bottom: -28px;
   container-type: inline-size;
 }
 .login-brand {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.3em;
-  /* "RetroAchievements Mobile" en una línea: escala con el ancho del cuadro. */
-  font-size: min(2.6rem, 9.4cqi);
-  white-space: nowrap;
+  margin: 0;
+  line-height: 1;
   color: #fff;
 }
 .login-brand svg {
   flex: none;
-  width: 0.8em;
-  height: 0.8em;
+  width: 26px;
+  height: 26px;
+  margin-bottom: 4px;
   color: var(--amber);
 }
-.login-tagline {
-  margin: 6px 0 0;
-  font-size: clamp(0.85rem, 3.5vw, 1rem);
-  color: #eee;
+.login-name {
+  font-size: min(2.3rem, 12cqi);
+  white-space: nowrap;
+}
+.login-sub {
+  margin-top: 2px;
+  font-size: 0.95rem;
+  letter-spacing: 0.3em;
+  /* Compensa el letter-spacing final para que quede centrado. */
+  padding-left: 0.3em;
+  color: var(--amber);
 }
 .login-panel {
   position: relative;
@@ -826,16 +833,62 @@ a {
   padding: 4px 14px;
   list-style: none;
 }
-.set-row {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
-  padding: 10px 0;
+.set-item {
   border-bottom: 1px solid var(--surface-2);
 }
-.set-row:last-child {
+.set-item:last-child {
   border-bottom: 0;
+}
+/* Cada set es un botón que despliega su resumen debajo. */
+.set-row {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 20px;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 10px 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.set-row:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.set-row .chev {
+  width: 20px;
+  height: 20px;
+}
+.set-item[data-open="true"] .set-row .chev {
+  transform: rotate(90deg);
+}
+.set-text {
+  min-width: 0;
+}
+.set-text > span {
+  display: block;
+}
+.set-detail {
+  display: grid;
+  gap: 10px;
+  padding: 0 0 14px;
+}
+.set-stats {
+  padding: 0;
+  font-size: 0.92rem;
+}
+.set-stats div {
+  padding: 8px 0;
+}
+.set-console {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.set-console img {
+  flex: none;
 }
 .set-icon {
   width: 48px;

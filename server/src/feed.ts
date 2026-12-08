@@ -1,6 +1,6 @@
 // Datos del Feed: sets recién publicados, logro de la semana y noticias.
 // Son datos públicos del sitio (no dependen del usuario).
-import { getAchievementOfTheWeek, getClaims, type buildAuthorization } from "@retroachievements/api";
+import { getAchievementOfTheWeek, getClaims, getConsoleIds, getGameExtended, type buildAuthorization } from "@retroachievements/api";
 import { HttpError } from "./errors.ts";
 
 type Auth = ReturnType<typeof buildAuthorization>;
@@ -121,4 +121,45 @@ function safeUrl(u: string): string {
   } catch {
     return "https://retroachievements.org/";
   }
+}
+
+export type GameSummary = {
+  gameId: number;
+  title: string;
+  icon: string;
+  consoleName: string;
+  consoleIcon: string | null;
+  achievements: number;
+  points: number;
+  retroPoints: number;
+};
+
+/**
+ * Resumen de un set como la cabecera de la página del juego en RA:
+ * logros, puntos y RetroPoints (suma de trueRatio). RetroRatio = retroPoints / points.
+ */
+export async function loadGameSummary(
+  auth: Auth,
+  gameId: number,
+  consoleIcons: () => Promise<Map<number, string>>,
+): Promise<GameSummary> {
+  const [g, icons] = await Promise.all([getGameExtended(auth, { gameId }), consoleIcons().catch(() => new Map<number, string>())]);
+  if (!g?.id) throw new HttpError(404, "game_not_found", "Juego no encontrado.");
+  const list = Object.values(g.achievements ?? {});
+  return {
+    gameId: g.id,
+    title: g.title,
+    icon: g.imageIcon,
+    consoleName: g.consoleName,
+    consoleIcon: icons.get(g.consoleId) ?? null,
+    achievements: g.numAchievements ?? list.length,
+    points: list.reduce((n, a) => n + (a.points ?? 0), 0),
+    retroPoints: list.reduce((n, a) => n + (a.trueRatio ?? 0), 0),
+  };
+}
+
+/** id de consola → URL de su ícono (https://static.retroachievements.org/...). */
+export async function loadConsoleIcons(auth: Auth): Promise<Map<number, string>> {
+  const systems = await getConsoleIds(auth);
+  return new Map(systems.filter((s) => /^https:\/\//.test(s.iconUrl)).map((s) => [s.id, s.iconUrl]));
 }

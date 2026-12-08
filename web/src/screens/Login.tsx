@@ -2,7 +2,6 @@ import { useState, type FormEvent } from "react";
 import { ApiError, apiGet, primeCache } from "../lib/api.ts";
 import type { Credentials } from "../lib/auth.ts";
 import type { ProfileResponse } from "../lib/types.ts";
-import { APP_NAME } from "../config.ts";
 import { EyeIcon, EyeOffIcon, LogoIcon } from "../components/Icons.tsx";
 
 export function Login({ onLogin, notice }: { onLogin: (c: Credentials) => void; notice?: string }) {
@@ -42,11 +41,13 @@ export function Login({ onLogin, notice }: { onLogin: (c: Credentials) => void; 
   return (
     <main className="login">
       <header className="login-hero">
+        {/* Logo arriba, "RetroAchievements" debajo y "Mobile" como subtítulo. El espacio entre
+            spans mantiene el nombre accesible como "RetroAchievements Mobile". */}
         <h1 className="login-brand display">
           <LogoIcon />
-          {APP_NAME}
+          <span className="login-name">RetroAchievements</span>{" "}
+          <span className="login-sub">Mobile</span>
         </h1>
-        <p className="login-tagline">Tus logros de RetroAchievements en el bolsillo</p>
       </header>
 
       <section className="login-panel" aria-labelledby="login-tab">

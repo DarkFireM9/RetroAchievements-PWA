@@ -11,7 +11,7 @@ import {
 import { TtlCache } from "./cache.ts";
 import { HttpError, fromUpstream } from "./errors.ts";
 import { hasStatic, serveStatic } from "./static.ts";
-import { loadAchievementOfTheWeek, loadNewSets, loadNews } from "./feed.ts";
+import { loadAchievementOfTheWeek, loadConsoleIcons, loadGameSummary, loadNewSets, loadNews } from "./feed.ts";
 import { loadUserStats } from "./stats.ts";
 
 type Auth = ReturnType<typeof buildAuthorization>;
@@ -20,6 +20,8 @@ const TTL_SECONDS = Number(process.env.CACHE_TTL_SECONDS ?? 180);
 const UPSTREAM_TIMEOUT_MS = 15_000;
 // Feed (sets nuevos, logro semanal, noticias): cambia poco y getClaims pesa ~1000 filas.
 const FEED_TTL_MS = 10 * 60 * 1000;
+// Lista de consolas (íconos): casi nunca cambia.
+const CONSOLES_TTL_MS = 24 * 60 * 60 * 1000;
 const cache = new TtlCache(TTL_SECONDS * 1000);
 
 // Usernames de RA: letras/números (también aceptan ULID). Validación laxa a propósito.
@@ -141,6 +143,20 @@ const routes: Array<[RegExp, Handler]> = [
       const { data, hit } = await cached("global", "aotw", () => loadAchievementOfTheWeek(auth), FEED_TTL_MS);
       return { data: { ...data.data, unlockedByYou: data.unlockedBy.has(auth.username.toLowerCase()) }, hit };
     },
+  ],
+  // Resumen de un juego (logros, puntos, RetroPoints): igual para todos → caché global.
+  [
+    /^\/api\/games\/(\d{1,10})\/summary$/,
+    ({ auth, params: [gameId] }) =>
+      cached(
+        "global",
+        `game-summary:${gameId}`,
+        () =>
+          loadGameSummary(auth, Number(gameId), async () =>
+            (await cached("global", "console-icons", () => loadConsoleIcons(auth), CONSOLES_TTL_MS)).data,
+          ),
+        FEED_TTL_MS,
+      ),
   ],
 ];
 

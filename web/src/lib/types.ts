@@ -50,6 +50,17 @@ export type NewSet = {
   publishedAt: string;
   isRevision: boolean;
 };
+/** GET /api/games/:id/summary (server/src/feed.ts → loadGameSummary). */
+export type GameSummary = {
+  gameId: number;
+  title: string;
+  icon: string;
+  consoleName: string;
+  consoleIcon: string | null;
+  achievements: number;
+  points: number;
+  retroPoints: number;
+};
 export type AchievementOfTheWeek = {
   achievement: { id: number; title: string; description: string; points: number; badgeName: string; author: string };
   game: { id: number; title: string };
