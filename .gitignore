@@ -1,0 +1,29 @@
+# Dependencias
+node_modules/
+
+# Credenciales: nunca al repo (solo la plantilla)
+.env
+.env.*
+!.env.example
+
+# Builds
+dist/
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+
+# Ajustes locales de Claude Code
+.claude/settings.local.json
+
+# Editor / sistema
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Archivos temporales de prueba visual (no deberían existir, por si acaso)
+web/public/__harness.html

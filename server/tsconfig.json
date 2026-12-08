@@ -1,0 +1,16 @@
+{
+  // Node ejecuta los .ts directamente (type stripping): solo sintaxis "borrable".
+  "compilerOptions": {
+    "target": "es2024",
+    "module": "preserve",
+    "moduleResolution": "bundler", // los .d.ts de api-js usan re-exports sin extensión
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true
+  },
+  "include": ["src", "scripts"]
+}

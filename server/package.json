@@ -1,0 +1,17 @@
+{
+  "name": "server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.ts",
+    "start": "node src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "smoke": "node --env-file-if-exists=../.env scripts/smoke.ts"
+  },
+  "dependencies": {
+    "@retroachievements/api": "^2.10.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4"
+  }
+}

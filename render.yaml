@@ -1,0 +1,19 @@
+# Blueprint de Render: un solo Web Service. El BFF (Node) sirve la API y el build del frontend.
+# Uso: Render Dashboard → New → Blueprint → elegir este repo.
+services:
+  - type: web
+    name: ra-mobile
+    runtime: node
+    plan: free
+    # --include=dev: vite y typescript (devDependencies) hacen falta para el build.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: node server/src/index.ts
+    healthCheckPath: /api/health
+    envVars:
+      # Node 24 LTS: ejecuta TypeScript nativo (type stripping), sin paso de compilación.
+      - key: NODE_VERSION
+        value: "24"
+      # Render enruta a 0.0.0.0:$PORT (PORT lo pone Render). Por defecto el BFF solo escucha en 127.0.0.1.
+      - key: HOST
+        value: 0.0.0.0
+      # No hacen falta credenciales: cada usuario manda las suyas desde su dispositivo.
