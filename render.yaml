@@ -2,7 +2,7 @@
 # Uso: Render Dashboard → New → Blueprint → elegir este repo.
 services:
   - type: web
-    name: ra-mobile
+    name: retroachievements-mobile
     runtime: node
     plan: free
     # --include=dev: vite y typescript (devDependencies) hacen falta para el build.
