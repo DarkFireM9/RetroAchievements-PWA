@@ -1,0 +1,24 @@
+# Cloudflare Workers: el Worker atiende /api/* y Cloudflare sirve el frontend (web/dist) como
+# assets estáticos. Antes de desplegar: npm run build (o usar npm run cf:deploy).
+name = "retroachievements-mobile"
+main = "server/src/worker.ts"
+compatibility_date = "2026-12-01"
+# @retroachievements/api lee process.env al cargar; nodejs_compat lo provee.
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "web/dist"
+binding = "ASSETS"
+# Rutas de la SPA (sin archivo) → index.html.
+not_found_handling = "single-page-application"
+# Solo /api/* despierta al Worker; los archivos estáticos no cuentan como requests del Worker.
+run_worker_first = ["/api/*"]
+
+[vars]
+CACHE_TTL_SECONDS = "180"
+
+# Logs desactivados a propósito: los registros de invocación de Cloudflare pueden incluir
+# headers del request, y ahí viaja la API key. Las métricas (requests, errores, CPU) del
+# dashboard siguen funcionando sin esto.
+[observability]
+enabled = false

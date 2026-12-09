@@ -3,7 +3,8 @@
 PWA mobile-first para ver tu perfil, juegos y logros de RetroAchievements.
 
 ```
-server/   BFF en Node (sin framework, TS ejecutado directo por Node ≥24) que usa @retroachievements/api
+server/   BFF sin framework (Request → Response) que usa @retroachievements/api; corre en Node ≥24
+          (TS ejecutado directo) o como Cloudflare Worker
 web/      Vite + React + TS (en dev, /api se redirige al BFF por proxy)
 spike/    Script de la Fase 0 (getUserProfile desde .env)
 ```
@@ -17,6 +18,8 @@ npm run typecheck
 npm run smoke        # requiere .env (ver .env.example) y el BFF corriendo
 npm start            # build del front + BFF sirviendo web/dist en :8787 (modo producción)
 npm run icons        # regenera los PNG de la PWA (web/scripts/gen-icons.mjs)
+npm run cf:dev       # build + Worker de Cloudflare local (wrangler dev)
+npm run cf:deploy    # build + deploy a Cloudflare (requiere npx wrangler login)
 ```
 
 `BFF_URL` cambia el destino del proxy de Vite (por defecto `http://127.0.0.1:8787`).
@@ -74,6 +77,40 @@ El RSS de noticias solo trae título, enlace, resumen y fecha (sin imagen, autor
 Errores: `{ "error": { "code", "message" } }` con 400 / 401 / 404 / 405 / 429 / 502 / 504.
 Caché en memoria por `CACHE_TTL_SECONDS` (default 180 s); los errores no se cachean y las
 requests simultáneas iguales comparten una sola llamada a RA. Header `X-Cache: HIT|MISS`.
+
+## Deploy en Cloudflare Workers (recomendado)
+
+Sin arranque en frío: el frontend (`web/dist`) lo sirve Cloudflare como assets estáticos y solo
+`/api/*` llega al Worker (`server/src/worker.ts`). Config en `wrangler.toml`.
+
+Opción A, desde el dashboard (se redespliega solo con cada push):
+1. Cloudflare Dashboard → **Workers & Pages → Create → Import a repository** → elige el repo.
+2. Build command: `npm run build` · Deploy command: `npx wrangler deploy` (el default).
+3. Queda en `https://retroachievements-mobile.<tu-subdominio>.workers.dev`. Ábrela en el
+   teléfono e instala la app.
+
+Opción B, desde tu PC: `npx wrangler login` (una vez) y luego `npm run cf:deploy`.
+
+- Probar local igual que en Cloudflare: `npm run cf:dev` (build + `wrangler dev` en :8787).
+- `nodejs_compat` es necesario: `@retroachievements/api` lee `process.env` al cargar.
+- Los logs del Worker (`[observability]`) están **apagados** a propósito: los registros de
+  invocación de Cloudflare pueden incluir headers, y ahí viaja la API key. Las métricas del
+  dashboard (requests, errores, CPU) funcionan igual.
+- La caché en memoria es por instancia y dura poco; en Workers solo se comparten valores ya
+  resueltos (no llamadas en curso), porque el runtime ata cada llamada al request que la inició.
+- Plan free: 100k requests/día al Worker (los assets estáticos no cuentan) y un límite de CPU
+  por request; esperar la respuesta de RA no cuenta como CPU.
+
+## Un mismo código, tres plataformas
+
+`server/src/app.ts` exporta `handleApi(Request): Promise<Response>` (API web estándar). Encima
+hay adaptadores delgados:
+
+| Plataforma | Entrada | Estáticos |
+|---|---|---|
+| Node (dev, `npm start`, Render) | `server/src/index.ts` (node:http → Request/Response) | `server/src/static.ts` |
+| Cloudflare Workers | `server/src/worker.ts` | Cloudflare (`[assets]` + `web/public/_headers`) |
+| Vercel (no configurado aún) | una función en `api/` que llame a `handleApi` | Vercel |
 
 ## Deploy en Render
 

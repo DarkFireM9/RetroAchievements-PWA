@@ -15,10 +15,13 @@
     "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
     "smoke": "npm run smoke -w server",
     "start": "npm run build && npm run start -w server",
-    "icons": "node web/scripts/gen-icons.mjs"
+    "icons": "node web/scripts/gen-icons.mjs",
+    "cf:dev": "npm run build && wrangler dev",
+    "cf:deploy": "npm run build && wrangler deploy"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "wrangler": "^4.172.1"
   }
 }

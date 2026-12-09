@@ -1,5 +1,3 @@
-import { createHash } from "node:crypto";
-import type { IncomingMessage, ServerResponse } from "node:http";
 import {
   buildAuthorization,
   getGameInfoAndUserProgress,
@@ -10,19 +8,23 @@ import {
 } from "@retroachievements/api";
 import { TtlCache } from "./cache.ts";
 import { HttpError, fromUpstream } from "./errors.ts";
-import { hasStatic, serveStatic } from "./static.ts";
 import { loadAchievementOfTheWeek, loadConsoleIcons, loadGameSummary, loadNewSets, loadNews } from "./feed.ts";
 import { loadUserStats } from "./stats.ts";
 
 type Auth = ReturnType<typeof buildAuthorization>;
 
-const TTL_SECONDS = Number(process.env.CACHE_TTL_SECONDS ?? 180);
+// process.env existe en Node y en Workers con nodejs_compat (ver wrangler.toml).
+const TTL_SECONDS = Number(globalThis.process?.env?.CACHE_TTL_SECONDS ?? 180);
 const UPSTREAM_TIMEOUT_MS = 15_000;
 // Feed (sets nuevos, logro semanal, noticias): cambia poco y getClaims pesa ~1000 filas.
 const FEED_TTL_MS = 10 * 60 * 1000;
 // Lista de consolas (íconos): casi nunca cambia.
 const CONSOLES_TTL_MS = 24 * 60 * 60 * 1000;
-const cache = new TtlCache(TTL_SECONDS * 1000);
+// En Workers no se comparte una promesa *en curso* entre requests: el runtime ata cada
+// llamada de red al request que la inició (si ese request termina, la cancela). Valores ya
+// resueltos sí se comparten. Ver cache.ts.
+const IN_WORKERS = globalThis.navigator?.userAgent === "Cloudflare-Workers";
+const cache = new TtlCache(TTL_SECONDS * 1000, { shareInFlight: !IN_WORKERS });
 
 // Usernames de RA: letras/números (también aceptan ULID). Validación laxa a propósito.
 const USERNAME_RE = /^[A-Za-z0-9_.-]{1,64}$/;
@@ -31,22 +33,22 @@ const USERNAME_RE = /^[A-Za-z0-9_.-]{1,64}$/;
  * Las credenciales llegan por header en cada request. Nunca se loguean ni se
  * guardan; solo un hash corto se usa para aislar la caché por credencial.
  */
-function readAuth(req: IncomingMessage): { auth: Auth; scope: string } {
-  const username = header(req, "x-ra-username");
-  const webApiKey = header(req, "x-ra-api-key");
+async function readAuth(req: Request): Promise<{ auth: Auth; scope: string }> {
+  const username = req.headers.get("x-ra-username")?.trim();
+  const webApiKey = req.headers.get("x-ra-api-key")?.trim();
   if (!username || !webApiKey) {
     throw new HttpError(401, "missing_credentials", "Faltan los headers X-RA-Username y X-RA-Api-Key.");
   }
   if (!USERNAME_RE.test(username) || webApiKey.length > 128 || /\s/.test(webApiKey)) {
     throw new HttpError(400, "invalid_credentials_format", "Formato de usuario o API key inválido.");
   }
-  const scope = createHash("sha256").update(`${username}\n${webApiKey}`).digest("hex").slice(0, 16);
-  return { auth: buildAuthorization({ username, webApiKey }), scope };
+  return { auth: buildAuthorization({ username, webApiKey }), scope: await sha256Hex(`${username}\n${webApiKey}`, 16) };
 }
 
-function header(req: IncomingMessage, name: string): string | undefined {
-  const v = req.headers[name];
-  return (Array.isArray(v) ? v[0] : v)?.trim() || undefined;
+// Web Crypto: disponible igual en Node, Workers y Vercel.
+async function sha256Hex(text: string, chars: number): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("").slice(0, chars);
 }
 
 function intParam(url: URL, name: string, def: number, min: number, max: number): number {
@@ -60,12 +62,11 @@ function intParam(url: URL, name: string, def: number, min: number, max: number)
 }
 
 function withTimeout<T>(p: Promise<T>): Promise<T> {
-  return Promise.race([
-    p,
-    new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new HttpError(504, "upstream_timeout", "RetroAchievements tardó demasiado.")), UPSTREAM_TIMEOUT_MS).unref(),
-    ),
-  ]);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new HttpError(504, "upstream_timeout", "RetroAchievements tardó demasiado.")), UPSTREAM_TIMEOUT_MS);
+  });
+  return Promise.race([p, timeout]).finally(() => clearTimeout(timer));
 }
 
 /** Llama a RA a través de la caché; convierte errores de api-js a HttpError. */
@@ -172,19 +173,19 @@ const publicRoutes: Array<[RegExp, (url: URL) => Promise<{ data: unknown; hit: b
   ],
 ];
 
-export async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+/**
+ * Atiende /api/* con la API web estándar (Request → Response): la usan igual el
+ * adaptador de Node (index.ts: dev local y Render) y el Worker de Cloudflare (worker.ts).
+ */
+export async function handleApi(req: Request): Promise<Response> {
   const started = performance.now();
-  const url = new URL(req.url ?? "/", "http://localhost");
+  const url = new URL(req.url);
   let status = 200;
   let cacheTag = "-";
 
   try {
-    if (!url.pathname.startsWith("/api/") && hasStatic) {
-      status = serveStatic(req, res, url.pathname);
-      return;
-    }
     if (url.pathname === "/api/health") {
-      return send(res, 200, { ok: true, cacheEntries: cache.size, cacheTtlSeconds: TTL_SECONDS });
+      return json(200,{ ok: true, cacheEntries: cache.size, cacheTtlSeconds: TTL_SECONDS });
     }
     if (req.method !== "GET") throw new HttpError(405, "method_not_allowed", "Solo GET.");
 
@@ -192,8 +193,7 @@ export async function handle(req: IncomingMessage, res: ServerResponse): Promise
     if (pub) {
       const { data, hit } = await pub[1](url);
       cacheTag = hit ? "HIT" : "MISS";
-      res.setHeader("X-Cache", cacheTag);
-      return send(res, 200, data);
+      return json(200, data, cacheTag);
     }
 
     const match = routes
@@ -207,18 +207,17 @@ export async function handle(req: IncomingMessage, res: ServerResponse): Promise
       throw new HttpError(400, "invalid_username", "Nombre de usuario inválido.");
     }
 
-    const { auth, scope } = readAuth(req);
+    const { auth, scope } = await readAuth(req);
     const { data, hit } = await handler({ auth, scope, url, params });
     cacheTag = hit ? "HIT" : "MISS";
-    res.setHeader("X-Cache", cacheTag);
-    send(res, 200, data);
+    return json(200, data, cacheTag);
   } catch (err) {
     const e =
       err instanceof HttpError ? err
       : err instanceof URIError ? new HttpError(400, "invalid_path", "Ruta mal codificada.")
       : fromUpstream(err);
     status = e.status;
-    send(res, e.status, { error: { code: e.code, message: e.message } });
+    return json(e.status, { error: { code: e.code, message: e.message } });
   } finally {
     // Solo método, ruta, status y tiempo. Nunca headers ni query (podrían traer credenciales).
     const ms = Math.round(performance.now() - started);
@@ -226,9 +225,8 @@ export async function handle(req: IncomingMessage, res: ServerResponse): Promise
   }
 }
 
-function send(res: ServerResponse, status: number, body: unknown): void {
-  res.statusCode = status;
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("Cache-Control", "no-store");
-  res.end(JSON.stringify(body));
+function json(status: number, body: unknown, cacheTag?: string): Response {
+  const headers = new Headers({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+  if (cacheTag) headers.set("X-Cache", cacheTag);
+  return new Response(JSON.stringify(body), { status, headers });
 }

@@ -1,0 +1,6 @@
+# Headers de los assets en Cloudflare (los mismos que pone server/src/static.ts en Node).
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/*
+  X-Content-Type-Options: nosniff

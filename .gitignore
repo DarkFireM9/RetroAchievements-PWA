@@ -27,3 +27,8 @@ desktop.ini
 
 # Archivos temporales de prueba visual (no deberían existir, por si acaso)
 web/public/__harness.html
+
+# Cloudflare (wrangler)
+.wrangler/
+.dev.vars
+.dev.vars.*
