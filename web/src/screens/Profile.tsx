@@ -2,6 +2,7 @@ import { useApi } from "../lib/api.ts";
 import { formatDate, formatDateTime, formatNumber, media, parseGameTitle, timeAgo } from "../lib/format.ts";
 import type { ProfileResponse } from "../lib/types.ts";
 import { ErrorState, Loading } from "../components/States.tsx";
+import { locale, t } from "../i18n/index.ts";
 
 // En RA el rango del sitio requiere un mínimo de puntos (hardcore).
 const MIN_RANK_POINTS = 250;
@@ -10,17 +11,17 @@ export function Profile({ username, onLogout }: { username: string; onLogout: ()
   const { data, error, loading, reload } = useApi<ProfileResponse>(`/users/${encodeURIComponent(username)}/profile`);
 
   return (
-    <section className="screen stack" aria-label="Perfil">
+    <section className="screen stack" aria-label={t("tab.profile")}>
       {error && !data ? (
         <ErrorState error={error} onRetry={reload} />
       ) : loading && !data ? (
-        <Loading rows={3} label="Cargando perfil…" />
+        <Loading rows={3} label={t("profile.loading")} />
       ) : data ? (
         <ProfileBody data={data} />
       ) : null}
 
       <button type="button" className="btn btn-danger btn-block" onClick={onLogout}>
-        Cerrar sesión
+        {t("profile.logout")}
       </button>
     </section>
   );
@@ -33,12 +34,12 @@ function ProfileBody({ data: { profile: p, summary: s, stats } }: { data: Profil
       ? `#${formatNumber(s.rank)}`
       : p.totalPoints < MIN_RANK_POINTS
         ? "—"
-        : "Sin rango";
+        : t("profile.noRank");
   const rankNote =
     s.rank != null
-      ? `de ${formatNumber(s.totalRanked)}`
+      ? t("profile.rankOf", { total: formatNumber(s.totalRanked) })
       : p.totalPoints < MIN_RANK_POINTS
-        ? `Requiere ${MIN_RANK_POINTS} pts`
+        ? t("profile.rankRequires", { n: MIN_RANK_POINTS })
         : undefined;
 
   return (
@@ -56,33 +57,33 @@ function ProfileBody({ data: { profile: p, summary: s, stats } }: { data: Profil
         <div className="profile-foot">
           <span>
             <span className={`status-dot${online ? " online" : ""}`} aria-hidden />
-            {online ? "En línea" : "Desconectado"}
+            {online ? t("profile.online") : t("profile.offline")}
           </span>
-          <span className="subtle">Miembro desde {formatDate(p.memberSince)}</span>
+          <span className="subtle">{t("profile.memberSince", { date: formatDate(p.memberSince) })}</span>
         </div>
       </article>
 
       <dl className="stats">
         <div className="card stat">
-          <dt>Puntos</dt>
+          <dt>{t("common.points")}</dt>
           <dd>
             {formatNumber(p.totalPoints)}
             <small>RetroPoints {formatNumber(p.totalTruePoints)}</small>
           </dd>
         </div>
         <div className="card stat">
-          <dt>Rango</dt>
+          <dt>{t("profile.rank")}</dt>
           <dd>
             {rank}
             {rankNote && <small>{rankNote}</small>}
           </dd>
         </div>
         <div className="card stat">
-          <dt>Puntos casual</dt>
+          <dt>{t("profile.casualPoints")}</dt>
           <dd>{formatNumber(p.totalSoftcorePoints)}</dd>
         </div>
         <div className="card stat">
-          <dt>Última actividad</dt>
+          <dt>{t("profile.lastActivity")}</dt>
           <dd style={{ fontSize: "1.35rem" }}>
             <time title={formatDateTime(s.richPresenceMsgDate)}>{timeAgo(s.richPresenceMsgDate)}</time>
           </dd>
@@ -92,7 +93,7 @@ function ProfileBody({ data: { profile: p, summary: s, stats } }: { data: Profil
       {(s.lastGame || p.richPresenceMsg) && (
         <section aria-labelledby="last-played">
           <h3 id="last-played" className="subhead">
-            Jugado recientemente{" "}
+            {t("profile.recentlyPlayed")}{" "}
             <time className="subtle" title={formatDateTime(s.richPresenceMsgDate)}>
               {timeAgo(s.richPresenceMsgDate)}
             </time>
@@ -115,15 +116,15 @@ function ProfileBody({ data: { profile: p, summary: s, stats } }: { data: Profil
       {stats && (
         <section aria-labelledby="player-stats">
           <h3 id="player-stats" className="subhead">
-            Estadísticas
+            {t("profile.stats")}
           </h3>
           <dl className="card info">
             <div>
-              <dt>Logros desbloqueados</dt>
+              <dt>{t("profile.achUnlocked")}</dt>
               <dd>{formatNumber(stats.achievementsHardcore)}</dd>
             </div>
             <div>
-              <dt>Logros desbloqueados (casual)</dt>
+              <dt>{t("profile.achUnlockedCasual")}</dt>
               <dd>{formatNumber(stats.achievementsCasual)}</dd>
             </div>
             <div>
@@ -131,27 +132,27 @@ function ProfileBody({ data: { profile: p, summary: s, stats } }: { data: Profil
               <dd>{p.totalPoints > 0 ? (p.totalTruePoints / p.totalPoints).toFixed(2) : "—"}</dd>
             </div>
             <div>
-              <dt>Juegos empezados</dt>
+              <dt>{t("profile.gamesStarted")}</dt>
               <dd>{formatNumber(stats.gamesStarted)}</dd>
             </div>
             <div>
-              <dt>Juegos terminados</dt>
+              <dt>{t("profile.gamesBeaten")}</dt>
               <dd>
                 {formatNumber(stats.gamesBeaten)}{" "}
                 <span className="subtle">({percent(stats.gamesBeaten, stats.gamesStarted)})</span>
               </dd>
             </div>
             <div>
-              <dt>Juegos masterizados</dt>
+              <dt>{t("profile.gamesMastered")}</dt>
               <dd>{formatNumber(stats.gamesMastered)}</dd>
             </div>
           </dl>
-          {stats.partial && <p className="subtle">Cuenta con muchos juegos: totales calculados sobre los primeros 5000.</p>}
+          {stats.partial && <p className="subtle">{t("profile.partial")}</p>}
         </section>
       )}
     </>
   );
 }
 
-const pct = new Intl.NumberFormat("es", { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pct = new Intl.NumberFormat(locale, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const percent = (part: number, total: number) => pct.format(total > 0 ? part / total : 0);

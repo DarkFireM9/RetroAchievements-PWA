@@ -1,3 +1,5 @@
+import { locale, t } from "../i18n/index.ts";
+
 const MEDIA = "https://media.retroachievements.org";
 
 /** RA devuelve rutas relativas (/UserPic/…, /Images/…, /Badge/…). */
@@ -20,7 +22,7 @@ export function parseRaDate(s: string | null | undefined): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-const rtf = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
+const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
 const STEPS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
   ["year", 365 * 24 * 3600],
   ["month", 30 * 24 * 3600],
@@ -37,13 +39,13 @@ export function timeAgo(s: string | null | undefined): string {
   for (const [unit, size] of STEPS) {
     if (Math.abs(secs) >= size) return rtf.format(Math.round(secs / size), unit);
   }
-  return "hace un momento";
+  return t("time.justNow");
 }
 
 // Fechas sin hora (p. ej. "Miembro desde"): se muestran tal cual las da RA, sin
 // convertir de zona, para coincidir con el sitio (verificado: 03 dic 2020).
-const dateFmt = new Intl.DateTimeFormat("es", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
-const dateTimeFmt = new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short" });
+const dateFmt = new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+const dateTimeFmt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
 
 export function formatDate(s: string | null | undefined): string {
   const d = parseRaDate(s);
@@ -55,7 +57,7 @@ export function formatDateTime(s: string | null | undefined): string {
   return d ? dateTimeFmt.format(d) : "—";
 }
 
-const num = new Intl.NumberFormat("es");
+const num = new Intl.NumberFormat(locale);
 export const formatNumber = (n: number | null | undefined) => (n == null ? "—" : num.format(n));
 
 /**

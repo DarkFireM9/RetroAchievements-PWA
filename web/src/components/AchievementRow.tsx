@@ -1,4 +1,5 @@
 import { badgeUrl } from "../lib/format.ts";
+import { tn } from "../i18n/index.ts";
 
 type Props = {
   badgeName: string;
@@ -31,7 +32,7 @@ export function AchievementRow({ badgeName, title, description, points, locked, 
         <p className="ach-desc">{description}</p>
         {meta && <p className="ach-meta">{meta}</p>}
       </div>
-      <span className="ach-points" aria-label={`${points} puntos`}>
+      <span className="ach-points" aria-label={tn("common.points", points)}>
         {points}
       </span>
     </Tag>

@@ -5,10 +5,11 @@ import type { RecentAchievements as Data } from "../lib/types.ts";
 import { AchievementRow } from "./AchievementRow.tsx";
 import { BadgeGrid } from "./BadgeGrid.tsx";
 import { Empty, ErrorState } from "./States.tsx";
+import { t, tn } from "../i18n/index.ts";
 
 const RANGES = [
-  { label: "30 días", minutes: 30 * 24 * 60 },
-  { label: "1 año", minutes: 365 * 24 * 60 },
+  { label: t("recent.range30"), empty: t("recent.empty30"), minutes: 30 * 24 * 60 },
+  { label: t("recent.range365"), empty: t("recent.emptyYear"), minutes: 365 * 24 * 60 },
 ] as const;
 
 const keyOf = (a: Data[number]) => `${a.achievementId}-${a.date}`;
@@ -24,9 +25,9 @@ export function RecentAchievements({ username }: { username: string }) {
     <section aria-labelledby="recent-title" className="recent">
       <div className="section-head">
         <h2 id="recent-title" className="section-title display">
-          Logros recientes
+          {t("recent.title")}
         </h2>
-        <div className="segmented" role="group" aria-label="Periodo">
+        <div className="segmented" role="group" aria-label={t("recent.period")}>
           {RANGES.map((r, i) => (
             <button key={r.label} type="button" aria-pressed={range === i} onClick={() => setRange(i)}>
               {r.label}
@@ -41,16 +42,16 @@ export function RecentAchievements({ username }: { username: string }) {
         <GridSkeleton />
       ) : data && data.length === 0 ? (
         <Empty>
-          <span>No desbloqueaste logros en los últimos {RANGES[range].label}.</span>
+          <span>{RANGES[range].empty}</span>
           {range === 0 && (
             <button type="button" className="btn btn-outline" onClick={() => setRange(1)}>
-              Ver el último año
+              {t("recent.showYear")}
             </button>
           )}
         </Empty>
       ) : data ? (
         <>
-          <p className="subtle grid-hint">{data.length} logros · toca uno para ver el detalle</p>
+          <p className="subtle grid-hint">{tn("recent.hint", data.length)}</p>
           <BadgeGrid
             key={range}
             items={data.map((a) => ({
@@ -87,7 +88,7 @@ export function RecentAchievements({ username }: { username: string }) {
 
 export function GridSkeleton({ count = 8 }: { count?: number }) {
   return (
-    <div className="badge-grid" role="status" aria-label="Cargando logros…">
+    <div className="badge-grid" role="status" aria-label={t("recent.loading")}>
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="badge-tile skeleton" />
       ))}

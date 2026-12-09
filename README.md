@@ -39,6 +39,15 @@ npm run icons        # regenera los PNG de la PWA (web/scripts/gen-icons.mjs)
 - Nombre: "RetroAchievements Mobile" (`web/src/config.ts`, `<title>` en `web/index.html` y `name` del manifest).
   Bajo el ícono instalado se usa el nombre corto "RA Mobile" (`short_name` y `apple-mobile-web-app-title`),
   porque Android e iOS recortan los nombres largos.
+- Idiomas: inglés, español y portugués (Brasil), según el idioma del dispositivo
+  (`navigator.languages`, el primero que esté traducido; si ninguno, **inglés**). Fechas y números
+  usan la región del dispositivo (p. ej. `es-MX`). Sin librerías: `web/src/i18n/` tiene un
+  diccionario por idioma (`en.ts` define las claves; TypeScript avisa si a otro le falta una),
+  `t("clave", { var })` y `tn("clave", n)` para plurales (`_one` / `_other`).
+  - Agregar un idioma: copiar `en.ts` a `xx.ts`, traducir, tiparlo como `Messages` y sumarlo a `DICTS` en `i18n/index.ts`.
+  - En desarrollo, `?lang=pt` fuerza un idioma sin cambiar el del sistema.
+  - Los errores del BFF se muestran según su `code` (el `message` del BFF sigue en español y no se usa en la UI).
+  - Lo que viene de RA (juegos, logros, noticias) llega en inglés y no se traduce.
 - PWA: `manifest.webmanifest` + `sw.js` propio (sin plugins). El SW solo se registra en el build
   de producción; nunca cachea `/api/*`.
 
@@ -54,6 +63,7 @@ El BFF no las loguea ni las persiste; solo un hash corto se usa para aislar la c
 | GET | `/api/users/:username/recent-games?count=10&offset=0` | `getUserRecentlyPlayedGames` (count 1–50) |
 | GET | `/api/users/:username/recent-achievements?minutes=43200` | `getUserRecentAchievements` (default 30 días, máx 365) |
 | GET | `/api/users/:username/games/:gameId` | `getGameInfoAndUserProgress` |
+| GET | `/api/games/:gameId/summary` | `getGameExtended` + `getConsoleIds` → consola, logros, puntos y RetroPoints (caché global) |
 | GET | `/api/feed/new-sets?count=20` | `getClaims("completed")` → últimos sets publicados (máx 50, sin duplicados) |
 | GET | `/api/feed/achievement-of-the-week` | `getAchievementOfTheWeek` sin la lista de desbloqueos + `unlockedByYou` |
 | GET | `/api/feed/news?count=10` | RSS oficial `retroachievements.org/rss-news` (**no** pide credenciales) |

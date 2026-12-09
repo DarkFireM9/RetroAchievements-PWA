@@ -1,8 +1,8 @@
 {
   "name": "RetroAchievements Mobile",
   "short_name": "RA Mobile",
-  "description": "Tus logros de RetroAchievements en el bolsillo",
-  "lang": "es",
+  "description": "Your RetroAchievements progress in your pocket",
+  "lang": "en",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

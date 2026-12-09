@@ -4,6 +4,7 @@ import { badgeUrl, formatDateTime, formatNumber, media, parseGameTitle, timeAgo,
 import type { AchievementOfTheWeek, GameSummary, NewSet, NewsItem } from "../lib/types.ts";
 import { Empty, ErrorState, Loading } from "../components/States.tsx";
 import { ChevronIcon } from "../components/Icons.tsx";
+import { t, tn } from "../i18n/index.ts";
 
 // Orden pedido: logro de la semana (siempre abierto) → nuevos sets → noticias. Sets y noticias
 // se abren/cierran; cerradas no montan su contenido (no piden datos). Se recuerda en localStorage.
@@ -12,14 +13,14 @@ export function Feed() {
     <div className="screen stack-lg">
       <section aria-labelledby="aotw-title">
         <h2 id="aotw-title" className="section-title display">
-          Logro de la semana
+          {t("feed.weekly")}
         </h2>
         <WeeklyAchievement />
       </section>
-      <Collapsible id="sets" title="Nuevos sets">
+      <Collapsible id="sets" title={t("feed.newSets")}>
         <NewSets />
       </Collapsible>
-      <Collapsible id="news" title="Noticias">
+      <Collapsible id="news" title={t("feed.news")}>
         <News />
       </Collapsible>
     </div>
@@ -75,14 +76,14 @@ function NewSets() {
       {error && !data ? (
         <ErrorState error={error} onRetry={reload} />
       ) : loading && !data ? (
-        <Loading rows={4} label="Cargando sets…" />
+        <Loading rows={4} label={t("feed.loadingSets")} />
       ) : data && data.length === 0 ? (
-        <Empty>No hay sets recientes.</Empty>
+        <Empty>{t("feed.noSets")}</Empty>
       ) : data ? (
         <>
           <ul className="card set-list">
             {data.slice(0, shown).map((s) => {
-              const t = parseGameTitle(s.gameTitle);
+              const title = parseGameTitle(s.gameTitle);
               const open = openId === s.gameId;
               return (
                 <li key={s.gameId} className="set-item" data-open={open}>
@@ -96,17 +97,17 @@ function NewSets() {
                     <img className="set-icon" src={media(s.gameIcon)} alt="" width={48} height={48} loading="lazy" />
                     <span className="set-text">
                       <span className="set-title">
-                        {t.title}
-                        {t.tags.map((tag) => (
+                        {title.title}
+                        {title.tags.map((tag) => (
                           <span key={tag} className="tag">
                             {tag}
                           </span>
                         ))}
-                        {s.isRevision && <span className="tag tag-blue">Revisión</span>}
+                        {s.isRevision && <span className="tag tag-blue">{t("feed.revision")}</span>}
                       </span>
-                      {t.subset && <span className="set-sub">{t.subset}</span>}
+                      {title.subset && <span className="set-sub">{title.subset}</span>}
                       <span className="set-meta">
-                        <span className="console">{s.consoleName}</span> · por {s.author} ·{" "}
+                        <span className="console">{s.consoleName}</span> · {t("feed.by", { author: s.author })} ·{" "}
                         <time title={formatDateTime(s.publishedAt)}>{timeAgo(s.publishedAt)}</time>
                       </span>
                     </span>
@@ -119,7 +120,7 @@ function NewSets() {
           </ul>
           {shown < data.length && (
             <button type="button" className="btn btn-outline btn-block more-btn" onClick={() => setShown((n) => n + SETS_PAGE)}>
-              Ver más
+              {t("common.showMore")}
             </button>
           )}
         </>
@@ -137,22 +138,22 @@ function SetDetail({ id, gameId }: { id: string; gameId: number }) {
       {error && !g ? (
         <ErrorState error={error} onRetry={reload} />
       ) : loading && !g ? (
-        <Loading rows={1} label="Cargando set…" />
+        <Loading rows={1} label={t("feed.loadingSet")} />
       ) : g ? (
         <dl className="info set-stats">
           <div>
-            <dt>Consola</dt>
+            <dt>{t("common.console")}</dt>
             <dd className="set-console">
               {g.consoleIcon && <img src={g.consoleIcon} alt="" width={20} height={20} loading="lazy" />}
               {g.consoleName}
             </dd>
           </div>
           <div>
-            <dt>Logros</dt>
+            <dt>{t("common.achievements")}</dt>
             <dd>{formatNumber(g.achievements)}</dd>
           </div>
           <div>
-            <dt>Puntos</dt>
+            <dt>{t("common.points")}</dt>
             <dd>{formatNumber(g.points)}</dd>
           </div>
           <div>
@@ -170,7 +171,7 @@ function SetDetail({ id, gameId }: { id: string; gameId: number }) {
         target="_blank"
         rel="noopener noreferrer"
       >
-        Ver en RetroAchievements
+        {t("feed.viewOnRA")}
       </a>
     </div>
   );
@@ -184,7 +185,7 @@ function WeeklyAchievement() {
       {error && !w ? (
         <ErrorState error={error} onRetry={reload} />
       ) : loading && !w ? (
-        <Loading rows={1} label="Cargando logro de la semana…" />
+        <Loading rows={1} label={t("feed.loadingWeekly")} />
       ) : w ? (
         <article className="card aotw">
           <div className="aotw-main">
@@ -202,16 +203,20 @@ function WeeklyAchievement() {
                 {parseGameTitle(w.game.title).title} · <span className="console">{w.consoleName}</span>
               </p>
             </div>
-            <span className="ach-points" aria-label={`${w.achievement.points} puntos`}>
+            <span className="ach-points" aria-label={tn("common.points", w.achievement.points)}>
               {w.achievement.points}
             </span>
           </div>
           <div className="aotw-foot">
             <span className={w.unlockedByYou ? "aotw-yes" : "subtle"}>
-              {w.unlockedByYou ? "✓ Ya lo tienes" : "Aún no lo tienes"}
+              {w.unlockedByYou ? t("feed.haveIt") : t("feed.notYet")}
             </span>
             <span className="subtle">
-              {formatNumber(w.unlocksCount)} de {formatNumber(w.totalPlayers)} jugadores · desde {timeAgoIso(w.startAt)}
+              {t("feed.weeklyStats", {
+                unlocks: formatNumber(w.unlocksCount),
+                players: formatNumber(w.totalPlayers),
+                since: timeAgoIso(w.startAt),
+              })}
             </span>
           </div>
         </article>
@@ -228,9 +233,9 @@ function News() {
       {error && !data ? (
         <ErrorState error={error} onRetry={reload} />
       ) : loading && !data ? (
-        <Loading rows={3} label="Cargando noticias…" />
+        <Loading rows={3} label={t("feed.loadingNews")} />
       ) : data && data.length === 0 ? (
-        <Empty>No hay noticias.</Empty>
+        <Empty>{t("feed.noNews")}</Empty>
       ) : (
         <ul className="list">
           {data?.map((n) => (

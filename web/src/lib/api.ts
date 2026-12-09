@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { loadCredentials, type Credentials } from "./auth.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -12,6 +13,29 @@ export class ApiError extends Error {
   }
 }
 
+// El BFF manda { code, message } con message en español; la app muestra su propio texto según code.
+const ERROR_TEXT: Record<string, MessageKey> = {
+  network: "error.network",
+  missing_credentials: "error.signInAgain",
+  invalid_credentials: "error.invalidCredentials",
+  invalid_credentials_format: "error.invalidCredentialsFormat",
+  invalid_username: "error.invalidUsername",
+  invalid_param: "error.request",
+  invalid_request: "error.request",
+  invalid_path: "error.request",
+  route_not_found: "error.request",
+  method_not_allowed: "error.request",
+  not_found: "error.notFound",
+  game_not_found: "error.gameNotFound",
+  rate_limited: "error.rateLimited",
+  upstream_timeout: "error.timeout",
+  upstream_error: "error.upstream",
+  upstream_unreachable: "error.upstream",
+  news_unavailable: "error.newsUnavailable",
+};
+
+export const errorText = (code: string): string => t(Object.hasOwn(ERROR_TEXT, code) ? ERROR_TEXT[code] : "error.unknown");
+
 /** Se dispara cuando el BFF dice que las credenciales no sirven: App cierra sesión. */
 export const UNAUTHORIZED_EVENT = "ra:unauthorized";
 
@@ -20,7 +44,7 @@ export async function apiGet<T>(path: string, opts: { signal?: AbortSignal; cred
   if (!creds) {
     // Sesión cerrada (p. ej. en otra pestaña): que App vuelva al login.
     window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
-    throw new ApiError(401, "missing_credentials", "Inicia sesión de nuevo.");
+    throw new ApiError(401, "missing_credentials", errorText("missing_credentials"));
   }
 
   let res: Response;
@@ -31,13 +55,13 @@ export async function apiGet<T>(path: string, opts: { signal?: AbortSignal; cred
     });
   } catch (err) {
     if (opts.signal?.aborted) throw err;
-    throw new ApiError(0, "network", "Sin conexión. Revisa tu red e inténtalo otra vez.");
+    throw new ApiError(0, "network", errorText("network"));
   }
 
   const body = (await res.json().catch(() => null)) as unknown;
   if (!res.ok) {
-    const e = (body as { error?: { code?: string; message?: string } } | null)?.error;
-    const error = new ApiError(res.status, e?.code ?? "unknown", e?.message ?? `Error ${res.status}`);
+    const code = (body as { error?: { code?: string } } | null)?.error?.code ?? "unknown";
+    const error = new ApiError(res.status, code, errorText(code));
     if (res.status === 401 && !opts.credentials) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
     throw error;
   }
@@ -82,7 +106,7 @@ export function useApi<T>(path: string | null): State<T> & { reload: () => void 
       })
       .catch((err: unknown) => {
         if (ctrl.signal.aborted) return;
-        const error = err instanceof ApiError ? err : new ApiError(0, "unknown", "Algo salió mal.");
+        const error = err instanceof ApiError ? err : new ApiError(0, "unknown", errorText("unknown"));
         setState((s) => ({ data: s.data, error, loading: false }));
       });
     return () => ctrl.abort();

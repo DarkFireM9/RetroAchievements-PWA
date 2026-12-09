@@ -3,6 +3,7 @@ import { ApiError, apiGet, primeCache } from "../lib/api.ts";
 import type { Credentials } from "../lib/auth.ts";
 import type { ProfileResponse } from "../lib/types.ts";
 import { EyeIcon, EyeOffIcon, LogoIcon } from "../components/Icons.tsx";
+import { t } from "../i18n/index.ts";
 
 export function Login({ onLogin, notice }: { onLogin: (c: Credentials) => void; notice?: string }) {
   const [username, setUsername] = useState("");
@@ -15,7 +16,7 @@ export function Login({ onLogin, notice }: { onLogin: (c: Credentials) => void; 
     e.preventDefault();
     const creds = { username: username.trim(), apiKey: apiKey.trim() };
     if (!creds.username || !creds.apiKey) {
-      setError("Escribe tu usuario y tu API key.");
+      setError(t("login.missing"));
       return;
     }
     setBusy(true);
@@ -29,10 +30,10 @@ export function Login({ onLogin, notice }: { onLogin: (c: Credentials) => void; 
     } catch (err) {
       setError(
         err instanceof ApiError && err.status === 401
-          ? "Usuario o API key incorrectos."
+          ? t("login.wrong")
           : err instanceof ApiError
             ? err.message
-            : "Algo salió mal. Inténtalo otra vez.",
+            : t("error.unknown"),
       );
       setBusy(false);
     }
@@ -53,7 +54,7 @@ export function Login({ onLogin, notice }: { onLogin: (c: Credentials) => void; 
       <section className="login-panel" aria-labelledby="login-tab">
         <div className="tabs">
           <h2 id="login-tab" className="tab display">
-            Iniciar sesión
+            {t("login.title")}
           </h2>
         </div>
 
@@ -71,7 +72,7 @@ export function Login({ onLogin, notice }: { onLogin: (c: Credentials) => void; 
               onChange={(e) => setUsername(e.target.value)}
               disabled={busy}
             />
-            <label htmlFor="username">Usuario</label>
+            <label htmlFor="username">{t("login.username")}</label>
           </div>
 
           <div className="field">
@@ -88,12 +89,12 @@ export function Login({ onLogin, notice }: { onLogin: (c: Credentials) => void; 
               onChange={(e) => setApiKey(e.target.value)}
               disabled={busy}
             />
-            <label htmlFor="apikey">Web API Key</label>
+            <label htmlFor="apikey">{t("login.apiKey")}</label>
             <button
               type="button"
               className="field-toggle"
               onClick={() => setShowKey((v) => !v)}
-              aria-label={showKey ? "Ocultar API key" : "Mostrar API key"}
+              aria-label={showKey ? t("login.hideKey") : t("login.showKey")}
               aria-pressed={showKey}
             >
               {showKey ? <EyeIcon /> : <EyeOffIcon />}
@@ -101,11 +102,11 @@ export function Login({ onLogin, notice }: { onLogin: (c: Credentials) => void; 
           </div>
 
           <p className="login-help">
-            La encuentras en{" "}
+            {t("login.helpBefore")}{" "}
             <a href="https://retroachievements.org/settings" target="_blank" rel="noopener noreferrer">
               retroachievements.org/settings
             </a>
-            . Se guarda solo en este dispositivo.
+            {t("login.helpAfter")}
           </p>
 
           {error && (
@@ -115,7 +116,7 @@ export function Login({ onLogin, notice }: { onLogin: (c: Credentials) => void; 
           )}
 
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? "Entrando…" : "Entrar"}
+            {busy ? t("login.submitting") : t("login.submit")}
           </button>
         </form>
       </section>

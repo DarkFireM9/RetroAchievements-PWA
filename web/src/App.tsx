@@ -4,6 +4,7 @@ import { clearCredentials, loadCredentials, saveCredentials, type Credentials } 
 import { media } from "./lib/format.ts";
 import type { ProfileResponse } from "./lib/types.ts";
 import { APP_VERSION } from "./config.ts";
+import { t } from "./i18n/index.ts";
 import { ListIcon, LogoIcon, StarIcon, UserIcon } from "./components/Icons.tsx";
 import { Login } from "./screens/Login.tsx";
 import { Feed } from "./screens/Feed.tsx";
@@ -11,9 +12,9 @@ import { Games } from "./screens/Games.tsx";
 import { Profile } from "./screens/Profile.tsx";
 
 const TABS = [
-  { id: "feed", title: "Feed", Icon: StarIcon },
-  { id: "games", title: "Juegos", Icon: ListIcon },
-  { id: "profile", title: "Perfil", Icon: UserIcon },
+  { id: "feed", title: t("tab.feed"), Icon: StarIcon },
+  { id: "games", title: t("tab.games"), Icon: ListIcon },
+  { id: "profile", title: t("tab.profile"), Icon: UserIcon },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -35,7 +36,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const onUnauthorized = () => logout("Tu sesión ya no es válida. Vuelve a ingresar tu API key.");
+    const onUnauthorized = () => logout(t("app.sessionExpired"));
     // Login/logout hecho en otra pestaña: sincroniza esta.
     const onStorage = () => {
       const next = loadCredentials();
@@ -93,7 +94,7 @@ function Shell({ username, onLogout }: { username: string; onLogout: () => void 
           <LogoIcon className="topbar-logo" />
           <h1 className="topbar-title display">{current.title}</h1>
           <span className="topbar-version">- v{APP_VERSION}</span>
-          <button type="button" className="avatar-btn" onClick={() => go("profile")} aria-label="Ir a mi perfil">
+          <button type="button" className="avatar-btn" onClick={() => go("profile")} aria-label={t("app.goToProfile")}>
             {profile ? <img src={media(profile.profile.userPic)} alt="" width={48} height={48} /> : <UserIcon />}
           </button>
         </div>
@@ -105,7 +106,7 @@ function Shell({ username, onLogout }: { username: string; onLogout: () => void 
         {tab === "profile" && <Profile username={username} onLogout={onLogout} />}
       </main>
 
-      <nav className="bottomnav" aria-label="Secciones">
+      <nav className="bottomnav" aria-label={t("app.sections")}>
         <div className="bottomnav-inner">
           {TABS.map(({ id, title, Icon }) => (
             <button

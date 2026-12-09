@@ -8,6 +8,7 @@ import { RecentAchievements } from "../components/RecentAchievements.tsx";
 import { Empty, ErrorState, Loading } from "../components/States.tsx";
 import { BadgeGrid } from "../components/BadgeGrid.tsx";
 import { GridSkeleton } from "../components/RecentAchievements.tsx";
+import { t } from "../i18n/index.ts";
 
 export function Games({ username }: { username: string }) {
   const u = encodeURIComponent(username);
@@ -18,15 +19,15 @@ export function Games({ username }: { username: string }) {
   return (
     <section className="screen" aria-labelledby="games-title">
       <h2 id="games-title" className="section-title display">
-        Últimos 5 juegos
+        {t("games.title")}
       </h2>
 
       {error && !data ? (
         <ErrorState error={error} onRetry={reload} />
       ) : loading && !data ? (
-        <Loading rows={5} label="Cargando juegos…" />
+        <Loading rows={5} label={t("games.loading")} />
       ) : data && data.length === 0 ? (
-        <Empty>Aún no hay juegos recientes.</Empty>
+        <Empty>{t("games.empty")}</Empty>
       ) : (
         <ul className="list">
           {data?.map((g) => (
@@ -77,16 +78,16 @@ function GameItem({
           </p>
           {total > 0 ? (
             <>
-              <div className="progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progreso">
+              <div className="progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t("games.progress")}>
                 <span style={{ width: `${pct}%` }} />
               </div>
               <div className="game-count">
-                {g.numAchieved}/{total} logros · {pct}%
+                {t("games.count", { done: g.numAchieved, total, pct })}
                 {g.numAchievedHardcore > 0 && <span className="tag">HC {g.numAchievedHardcore}</span>}
               </div>
             </>
           ) : (
-            <div className="game-count">Sin logros</div>
+            <div className="game-count">{t("games.noAchievements")}</div>
           )}
         </div>
         <ChevronIcon className="chev" />
@@ -109,7 +110,7 @@ function GameAchievements({ username, gameId }: { username: string; gameId: numb
   if (!data) return null;
 
   const achievements = Object.values(data.achievements).sort((a, b) => a.displayOrder - b.displayOrder || a.id - b.id);
-  if (achievements.length === 0) return <Empty>Este juego no tiene logros.</Empty>;
+  if (achievements.length === 0) return <Empty>{t("games.gameNoAchievements")}</Empty>;
 
   const earnedPoints = achievements.reduce((s, a) => s + (a.dateEarned || a.dateEarnedHardcore ? a.points : 0), 0);
   const totalPoints = achievements.reduce((s, a) => s + a.points, 0);
@@ -118,7 +119,7 @@ function GameAchievements({ username, gameId }: { username: string; gameId: numb
     <>
       <div className="game-summary">
         <span>
-          {data.numAwardedToUser}/{data.numAchievements} desbloqueados
+          {t("games.unlockedCount", { done: data.numAwardedToUser, total: data.numAchievements })}
         </span>
         <span>
           {formatNumber(earnedPoints)}/{formatNumber(totalPoints)} pts
@@ -148,10 +149,10 @@ function GameAchievements({ username, gameId }: { username: string; gameId: numb
               meta={
                 earned ? (
                   <>
-                    Desbloqueado <time title={formatDateTime(earned)}>{timeAgo(earned)}</time>
+                    {t("games.unlockedAt")} <time title={formatDateTime(earned)}>{timeAgo(earned)}</time>
                   </>
                 ) : (
-                  "Bloqueado"
+                  t("games.locked")
                 )
               }
             />

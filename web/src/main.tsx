@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
+import { detect, locale } from "./i18n/index.ts";
 import "./styles.css";
 
 createRoot(document.getElementById("root")!).render(
@@ -8,6 +9,12 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </StrictMode>,
 );
+
+// Si cambia el idioma del dispositivo con la app abierta, recarga para aplicarlo
+// (credenciales y pestaña sobreviven: localStorage y #hash).
+window.addEventListener("languagechange", () => {
+  if (detect().locale !== locale) location.reload();
+});
 
 // Service worker solo en producción (en dev estorba al HMR).
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
